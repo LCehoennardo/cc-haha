@@ -8,6 +8,7 @@
  */
 
 import { CLAUDE_AI_INFERENCE_SCOPE } from '../../constants/oauth.js'
+import { isEssentialTrafficOnly } from '../../privacyLevel.js'
 import {
   getAnthropicApiKeyWithSource,
   getClaudeAIOAuthTokens,
@@ -50,6 +51,11 @@ export function isRemoteManagedSettingsEligible(): boolean {
   if (cached !== undefined) return cached
 
   if (process.env.CLAUDE_CODE_LOCAL_SKIP_REMOTE_PREFETCH === '1') {
+    return (cached = setEligibility(false))
+  }
+
+  // Suppress remote managed settings when all non-essential traffic is disabled
+  if (isEssentialTrafficOnly()) {
     return (cached = setEligibility(false))
   }
 

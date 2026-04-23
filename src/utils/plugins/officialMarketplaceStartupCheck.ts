@@ -11,6 +11,7 @@
 import { join } from 'path'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../../services/analytics/growthbook.js'
 import { logEvent } from '../../services/analytics/index.js'
+import { isEssentialTrafficOnly } from '../../privacyLevel.js'
 import { getGlobalConfig, saveGlobalConfig } from '../config.js'
 import { logForDebugging } from '../debug.js'
 import { isEnvTruthy } from '../envUtils.js'
@@ -157,6 +158,20 @@ export async function checkAndInstallOfficialMarketplace(): Promise<OfficialMark
       skipped: true,
       reason,
     }
+  }
+
+  // Suppress all external network calls (GCS, GitHub) when essential-traffic-only
+  if (isEssentialTrafficOnly()) {
+    logForDebugging(
+      'Official marketplace auto-install skipped: essential-traffic-only mode',
+    )
+    saveGlobalConfig(current => ({
+      ...current,
+      officialMarketplaceAutoInstallAttempted: true,
+      officialMarketplaceAutoInstalled: false,
+      officialMarketplaceAutoInstallFailReason: 'policy_blocked',
+    }))
+    return { installed: false, skipped: true, reason: 'policy_blocked' }
   }
 
   try {

@@ -11,7 +11,7 @@
 import * as fs from 'fs/promises'
 import { randomBytes } from 'node:crypto'
 import * as path from 'path'
-import * as os from 'os'
+import { getClaudeConfigHomeDir } from '../../utils/envUtils.js'
 import { ApiError } from '../middleware/errorHandler.js'
 
 const VALID_PERMISSION_MODES = [
@@ -34,7 +34,7 @@ export class SettingsService {
 
   /** 配置目录，支持通过环境变量覆盖（便于测试） */
   private getConfigDir(): string {
-    return process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')
+    return getClaudeConfigHomeDir()
   }
 
   /** 用户级设置文件路径 */

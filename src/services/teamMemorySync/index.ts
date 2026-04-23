@@ -47,6 +47,7 @@ import {
 import { logForDebugging } from '../../utils/debug.js'
 import { classifyAxiosError } from '../../utils/errors.js'
 import { getGithubRepo } from '../../utils/git.js'
+import { isEssentialTrafficOnly } from '../../utils/privacyLevel.js'
 import {
   getAPIProvider,
   isFirstPartyAnthropicBaseUrl,
@@ -778,6 +779,11 @@ export async function pullTeamMemory(
   notModified?: boolean
   error?: string
 }> {
+  if (isEssentialTrafficOnly()) {
+    return { success: true, filesWritten: 0, entryCount: 0 }
+  }
+  error?: string
+}> {
   const skipEtagCache = options?.skipEtagCache ?? false
   const startTime = Date.now()
 
@@ -889,6 +895,9 @@ export async function pullTeamMemory(
 export async function pushTeamMemory(
   state: SyncState,
 ): Promise<TeamMemorySyncPushResult> {
+  if (isEssentialTrafficOnly()) {
+    return { success: true, filesUploaded: 0 }
+  }
   const startTime = Date.now()
   let conflictRetries = 0
 
@@ -1156,6 +1165,9 @@ export async function syncTeamMemory(state: SyncState): Promise<{
   filesPushed: number
   error?: string
 }> {
+  if (isEssentialTrafficOnly()) {
+    return { success: true, filesPulled: 0, filesPushed: 0 }
+  }
   // 1. Pull remote → local (skip ETag cache for full sync)
   const pullResult = await pullTeamMemory(state, { skipEtagCache: true })
   if (!pullResult.success) {

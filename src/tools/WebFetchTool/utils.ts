@@ -12,6 +12,7 @@ import {
   isBinaryContentType,
   persistBinaryContent,
 } from '../../utils/mcpOutputStorage.js'
+import { isEssentialTrafficOnly } from '../../utils/privacyLevel.js'
 import { getSettings_DEPRECATED } from '../../utils/settings/settings.js'
 import { asSystemPrompt } from '../../utils/systemPromptType.js'
 import { isPreapprovedHost } from './preapproved.js'
@@ -82,6 +83,12 @@ export function shouldSkipWebFetchPreflight(
 ): boolean {
   if (settings.skipWebFetchPreflight !== undefined) {
     return settings.skipWebFetchPreflight
+  }
+
+  // Skip when all non-essential traffic is disabled — the preflight
+  // itself hits api.anthropic.com which violates the constraint.
+  if (isEssentialTrafficOnly()) {
+    return true
   }
 
   // Desktop sessions often route through third-party providers or constrained

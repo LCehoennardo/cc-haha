@@ -7,8 +7,8 @@
  */
 
 import * as fs from 'node:fs'
-import * as os from 'node:os'
 import * as path from 'node:path'
+import { getClaudeConfigHomeDir } from '../../utils/envUtils.js'
 import { sessionService } from './sessionService.js'
 
 type AttachmentRef = {
@@ -596,7 +596,7 @@ export class ConversationService {
 
   private shouldStripInheritedProviderEnv(): boolean {
     const configDir =
-      process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')
+      getClaudeConfigHomeDir()
     const ccHahaDir = path.join(configDir, 'cc-haha')
     const providersIndexPath = path.join(ccHahaDir, 'providers.json')
     const settingsPath = path.join(ccHahaDir, 'settings.json')
@@ -634,7 +634,7 @@ export class ConversationService {
    */
   private shouldMarkManagedOAuth(): boolean {
     const configDir =
-      process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')
+      getClaudeConfigHomeDir()
     const settingsPath = path.join(configDir, 'cc-haha', 'settings.json')
     try {
       const raw = fs.readFileSync(settingsPath, 'utf-8')
@@ -726,7 +726,7 @@ export class ConversationService {
 
   private clearStaleLock(sessionId: string): boolean {
     const lockDir = path.join(
-      process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'),
+      getClaudeConfigHomeDir(),
       '.lock',
     )
     const lockFile = path.join(lockDir, sessionId)
@@ -828,7 +828,7 @@ export class ConversationService {
     }
 
     const uploadDir = path.join(
-      process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'),
+      getClaudeConfigHomeDir(),
       'uploads',
       sessionId,
     )

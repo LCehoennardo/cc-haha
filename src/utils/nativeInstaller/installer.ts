@@ -39,6 +39,7 @@ import { registerCleanup } from '../cleanupRegistry.js'
 import { getGlobalConfig, saveGlobalConfig } from '../config.js'
 import { logForDebugging } from '../debug.js'
 import { getCurrentInstallationType } from '../doctorDiagnostic.js'
+import { getClaudeConfigHomeDir } from '../envUtils.js'
 import { env } from '../env.js'
 import { envDynamic } from '../envDynamic.js'
 import { isEnvTruthy } from '../envUtils.js'
@@ -1688,8 +1689,8 @@ export async function cleanupNpmInstallations(): Promise<{
     }
   }
 
-  // Check for local installation at ~/.claude/local
-  const localInstallDir = join(homedir(), '.claude', 'local')
+  // Check for local installation at the config dir's local/
+  const localInstallDir = join(getClaudeConfigHomeDir(), 'local')
 
   try {
     await rm(localInstallDir, { recursive: true })

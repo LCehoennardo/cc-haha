@@ -5,6 +5,14 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 #Get your current working directory and export it as an environment variable.
 export CALLER_DIR="${CALLER_DIR:-$(pwd -W 2>/dev/null || pwd)}"
 
+# Isolate config in macOS standard app data dir to avoid sharing with
+# official Claude Code. On non-macOS fall back to project-local .claude.
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  export CLAUDE_CONFIG_DIR="$HOME/Library/Application Support/com.claude-code-haha"
+else
+  export CLAUDE_CONFIG_DIR="${ROOT_DIR}/.claude"
+fi
+
 cd "$ROOT_DIR"
 
 # When spawned by the desktop/web server as a child CLI process,

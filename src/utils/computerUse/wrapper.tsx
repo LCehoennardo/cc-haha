@@ -30,7 +30,7 @@ import { getComputerUseMCPRenderingOverrides } from './toolRendering.js';
 import { resolveStoredComputerUseConfig } from './preauthorizedConfig.js';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { homedir } from 'node:os';
+import { getClaudeConfigHomeDir } from '../envUtils.js';
 type CallOverride = Pick<Tool, 'call'>['call'];
 type Binding = {
   ctx: ComputerUseSessionContext;
@@ -279,7 +279,7 @@ async function loadPreAuthorizedApps(): Promise<void> {
 
   try {
     const configPath = join(
-      process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'),
+      getClaudeConfigHomeDir(),
       'cc-haha',
       'computer-use-config.json',
     )

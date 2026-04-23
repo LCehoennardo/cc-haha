@@ -1,5 +1,6 @@
 use std::{
-    io::{Error as IoError, ErrorKind},
+    env,
+    io::{Error as IoError, ErrorKind, Result as IoResult},
     net::{SocketAddr, TcpListener, TcpStream},
     path::PathBuf,
     sync::Mutex,
@@ -16,8 +17,25 @@ use tauri_plugin_shell::{
     ShellExt,
 };
 
-#[derive(Default)]
-struct ServerState(Mutex<ServerStatus>);
+/// Resolve the cc-haha config directory for the sidecar.
+///
+/// On macOS this is the standard app data dir
+/// `~/Library/Application Support/com.claude-code-haha` so that config,
+/// OAuth tokens, adapters.json, scheduled_tasks.json, and the Python
+/// runtime all live under one macOS-standard location instead of `~/.claude`.
+/// On other platforms, fall back to Tauri's app_data_dir().
+fn resolve_config_dir(app: &AppHandle) -> IoResult<PathBuf> {
+    if cfg!(target_os = "macos") {
+        let home = env::var("HOME")
+            .map_err(|_| IoError::new(ErrorKind::NotFound, "HOME not set"))?;
+        let mut path = PathBuf::from(home);
+        path.push("Library");
+        path.push("Application Support");
+        path.push("com.claude-code-haha");
+        return Ok(path);
+    }
+    Ok(app.path().app_data_dir()?)
+}
 
 struct ServerRuntime {
     url: String,
@@ -129,12 +147,15 @@ fn start_server_sidecar(app: &AppHandle) -> Result<ServerRuntime, String> {
     let url = format!("http://{host}:{port}");
     let app_root = resolve_app_root(app)?;
     let app_root_arg = app_root.to_string_lossy().to_string();
+    let config_dir = resolve_config_dir(app)
+        .map_err(|err| format!("resolve config dir: {err}"))?;
 
     // 单一合并 sidecar：第一个参数选 server / cli / adapters 模式。
     let sidecar = app
         .shell()
         .sidecar("claude-sidecar")
         .map_err(|err| format!("resolve sidecar: {err}"))?
+        .env("CLAUDE_CONFIG_DIR", config_dir.to_string_lossy().to_string())
         .args([
             "server",
             "--app-root",
@@ -189,6 +210,8 @@ fn stop_server_sidecar(app: &AppHandle) {
 fn start_adapters_sidecar(app: &AppHandle) -> Result<CommandChild, String> {
     let app_root = resolve_app_root(app)?;
     let app_root_arg = app_root.to_string_lossy().to_string();
+    let config_dir = resolve_config_dir(app)
+        .map_err(|err| format!("resolve config dir: {err}"))?;
 
     // adapter 内部的 WsBridge 默认连 ws://127.0.0.1:3456，但桌面端的 server
     // 用的是 reserve_local_port() 拿到的动态端口。这里把实际端口通过
@@ -221,6 +244,7 @@ fn start_adapters_sidecar(app: &AppHandle) -> Result<CommandChild, String> {
         .shell()
         .sidecar("claude-sidecar")
         .map_err(|err| format!("resolve sidecar: {err}"))?
+        .env("CLAUDE_CONFIG_DIR", config_dir.to_string_lossy().to_string())
         .env("ADAPTER_SERVER_URL", &server_ws_url)
         .args([
             "adapters",
